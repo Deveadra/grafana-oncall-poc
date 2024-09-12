@@ -15,3 +15,28 @@ variable "instance_type" {
   description = "The EC2 instance type"
   default = "t2.micro"
 }
+
+variable "db_name" {
+
+}
+
+variable "db_username" {
+
+}
+
+variable "db_password" {
+
+}
+
+variable "mq_username" {
+
+}
+
+variable "mq_password" {
+
+}
+
+variable "eks_subnets" {
+
+}
+
