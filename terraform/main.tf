@@ -12,7 +12,7 @@ data "aws_ami" "ubuntu" {
 
 # RESOURCES
 
-# AWS Instance
+# AWS EC2 Instance
 # Define the EC2 instance using the dynamically fetched AMI
 resource "aws_instance" "grafana_oncall" {
   ami           = data.aws_ami.ubuntu.id  # Use the dynamically fetched AMI ID here
@@ -40,20 +40,23 @@ resource "aws_elasticache_cluster" "grafana_oncall_cache" {
 resource "aws_mq_broker" "grafana_oncall_mq" {
   broker_name = "grafana-oncall-broker"
 
+/*
   configuration {
     id       = aws_mq_configuration.test.id
     revision = aws_mq_configuration.test.latest_revision
   }
+*/
 
-  engine_type        = "ActiveMQ"
-  engine_version     = "5.17.6"
+  engine_type        = "RabbitMQ"
+  engine_version     = "3.8.6"
   storage_type       = "ebs"
-  host_instance_type = "mq.m5.large"
-  security_groups    = [aws_security_group.test.id]
+  host_instance_type = "mq.t3.micro"
+  security_groups    = [aws_security_group.grafana_oncall_sg.id]
+  publicly_accessible = false
 
   user {
-    username = "ExampleUser"
-    password = "MindTheGap"
+    username = "var.mq_username"
+    password = "var.mq_password"
   }
 }
 
@@ -76,28 +79,51 @@ resource "aws_eks_cluster" "grafana_oncall_cluster" {
 */
 }
 
-output "endpoint" {
-  value = aws_eks_cluster.example.endpoint
-}
-
-output "kubeconfig-certificate-authority-data" {
-  value = aws_eks_cluster.example.certificate_authority[0].data
-}
-
 # AWS Database MySQL
 resource "aws_db_instance" "grafana_oncall_db" {
-  allocated_storage = 10
-  db_name = var.db_name
-  username = var.db_username
-  password = var.db_username
-  engine = "mysql"
-  engine_version = "8.0"
-  instance_class = "db.t3.micro"
-  storage_type = "gp2"
-  publicly_accessible = false
+  allocated_storage      = 10
+  db_name                = var.db_name
+  username               = var.db_username
+  password               = var.db_password
+  engine                 = "mysql"
+  engine_version         = "8.0"
+  instance_class         = "db.t3.micro"
+  storage_type           = "gp2"
+  publicly_accessible    = false
   vpc_security_group_ids = [aws_security_group.grafana_oncall_sg.id]
-  db_subnet_group_name = aws_db_subnet_group.grafana_oncall_subnet_group.name
-  skip_final_snapshot = true
+  db_subnet_group_name   = aws_db_subnet_group.grafana_oncall_subnet_group.name
+  skip_final_snapshot    = true
+}
+
+# Security Group (basic?)
+resource "aws_security_group" "grafana_oncall_sg" {
+  name        = "grafana-oncall-sg"
+  description = "Security group for Grafana OnCall resources"
+  # vpc_id      = vpc-6d777315  # Replace with actual VPC ID??? How can default VPC and Chef for all Bethel branches have the same VPC ID?
+
+  # Allow inbound access to RDS MySQL port 3306 from all IPs (use restrictive CIDR range for production)
+  ingress {
+    from_port   = 3306
+    to_port     = 3306
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Allow inbound access to Redis port 6379 from all IPs (use restrictive CIDR range for production)
+  ingress {
+    from_port   = 6379
+    to_port     = 6379
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Outbound rules
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
 }
 
 
