@@ -16,6 +16,11 @@ data "aws_subnets" "all_subnets" {
     name   = "vpc-id"
     values = [var.vpc_id]
   }
+
+  filter {
+    name = "availability-zone"
+    values = ["us-east-1a", "us-east-1b", "us-east-1c", "us-east-1d", "us-east-1f"]
+  }
 }
 
 # RESOURCES
@@ -37,7 +42,7 @@ resource "aws_elasticache_cluster" "grafana_oncall_cache" {
   engine               = "redis"
   node_type            = "cache.t3.micro"
   num_cache_nodes      = 1
-  parameter_group_name = "default.redis6.x"
+  parameter_group_name = "default.redis7"
   # parameter_group_name = "default.redis3.2"
   # engine_version       = "3.2.10"
   port                 = 6379
@@ -56,7 +61,7 @@ resource "aws_mq_broker" "grafana_oncall_mq" {
 */
 
   engine_type        = "RabbitMQ"
-  engine_version     = "3.8.6"
+  engine_version     = "3.12.13"
   storage_type       = "ebs"
   host_instance_type = "mq.t3.micro"
   security_groups    = [aws_security_group.grafana_oncall_sg.id]
