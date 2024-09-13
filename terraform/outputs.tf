@@ -22,7 +22,8 @@ output "eks_endpoint" {
 */
 
 output "kubeconfig-certificate-authority-data" {
-  value = aws_eks_cluster.example.certificate_authority[0].data
+  description = "The certificate authority data for the EKS cluster"
+  value       = aws_eks_cluster.grafana_oncall_cluster.certificate_authority[0].data
 }
 
 output "rabbitmq_broker_url" {

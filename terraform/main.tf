@@ -10,6 +10,14 @@ data "aws_ami" "ubuntu" {
   }
 }
 
+# Fetch Subnet IDs from AWS dynamically
+data "aws_subnets" "all_subnets" {
+  filter {
+    name   = "vpc-id"
+    values = [var.vpc_id]
+  }
+}
+
 # RESOURCES
 
 # AWS EC2 Instance
@@ -55,8 +63,8 @@ resource "aws_mq_broker" "grafana_oncall_mq" {
   publicly_accessible = false
 
   user {
-    username = "var.mq_username"
-    password = "var.mq_password"
+    username = var.mq_username
+    password = var.mq_password
   }
 }
 
@@ -66,7 +74,7 @@ resource "aws_eks_cluster" "grafana_oncall_cluster" {
   role_arn = aws_iam_role.aws_eks_cluster_role.arn
 
   vpc_config {
-    subnet_ids = var.eks_subnets
+    subnet_ids = data.aws_subnets.all_subnets.ids
   }
 
 /*
@@ -77,6 +85,54 @@ resource "aws_eks_cluster" "grafana_oncall_cluster" {
     aws_iam_role_policy_attachment.example-AmazonEKSVPCResourceController,
   ]
 */
+}
+
+# IAM role for EKS Kubes cluster
+resource "aws_iam_role" "aws_eks_cluster_role" {
+  name = "eks_cluster_role"
+
+  assume_role_policy = jsonencode(
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Action": "sts:AssumeRole",
+      "Principal": {
+        "Service": "eks.amazonaws.com"
+      },
+      "Effect": "Allow",
+      "Sid": ""
+    }
+  ]
+})
+}
+
+
+# Attach required policies to the IAM role
+resource "aws_iam_role_policy_attachment" "eks_cluster_policy" {
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+  role       = aws_iam_role.aws_eks_cluster_role.name
+}
+
+resource "aws_iam_role_policy_attachment" "eks_service_policy" {
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSServicePolicy"
+  role       = aws_iam_role.aws_eks_cluster_role.name
+
+/*
+  tags = {
+    tag-key = "tag-value"
+  }
+*/
+}
+
+# Subnet group for RDS instance
+resource "aws_db_subnet_group" "grafana_oncall_subnet_group" {
+  name       = "grafana-oncall-db-subnet-group"
+  subnet_ids = data.aws_subnets.all_subnets.ids # dynamically fetched
+
+  tags = {
+    Name = "grafana-oncall-db-subnet-group"
+  }
 }
 
 # AWS Database MySQL
@@ -99,7 +155,7 @@ resource "aws_db_instance" "grafana_oncall_db" {
 resource "aws_security_group" "grafana_oncall_sg" {
   name        = "grafana-oncall-sg"
   description = "Security group for Grafana OnCall resources"
-  # vpc_id      = vpc-6d777315  # Replace with actual VPC ID??? How can default VPC and Chef for all Bethel branches have the same VPC ID?
+  vpc_id      = var.vpc_id  # Replace with actual VPC ID??? How can default VPC and Chef for all Bethel branches have the same VPC ID?
 
   # Allow inbound access to RDS MySQL port 3306 from all IPs (use restrictive CIDR range for production)
   ingress {
@@ -125,6 +181,9 @@ resource "aws_security_group" "grafana_oncall_sg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 }
+
+
+
 
 
 /*

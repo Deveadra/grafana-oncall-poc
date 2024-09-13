@@ -30,7 +30,7 @@ variable "db_username" {
 variable "db_password" {
   description = "The password for the RDS database"
   type = string
-  default = "Password1!"
+  default = "GrafanaPassword1!"
 }
 
 variable "mq_username" {
@@ -40,12 +40,26 @@ variable "mq_username" {
 
 variable "mq_password" {
   description = "The password for the RabbitMQ broker"
-  default = "MindTheGap"
+  default = "MindTheGap1!"
 }
 
+variable "vpc_id" {
+  description = "The VPC ID for the EKS cluster"
+  default = "vpc-6d777315"
+}
+
+/*
 variable "eks_subnets" {
   description = "The subnet IDs for EKS cluster"
   type = list(string)
   default = []
 }
+*/
 
+/*
+variable "eks_subnets" {
+  description = "The subnet IDs for EKS cluster"
+  type = list(string)
+  default = ["subnet-c06ef4ef", "subnet-e07053ab"]
+}
+*/
