@@ -1,0 +1,30 @@
+
+# values.yaml.tpl
+
+redis:
+  enabled: false  # N/A - we are using AWS Elasticache
+
+externalRedis:
+  host: "grafana-oncall-redis.kyop4l.0001.use1.cache.amazonaws.com" # AWS Elasticache endpoint
+  port: 6379 # Default
+  password: "MindTheGap1!"
+
+externalMysql:
+  host: "grafanaoncalldb.chy9iopcdp96.us-east-1.rds.amazonaws.com:3306"  # Use the dynamically fetched RDS endpoint
+  port: 3306
+  database: "grafanaoncalldb"  # The RDS database
+  user: "grafana_admin"  # The RDS username
+  password: "GrafanaPassword1!"  # The RDS password
+
+
+mariadb:
+  enabled: false  # N/A - we are using AWS RDS
+
+datasource:
+    url: "http://grafanaoncalldb.chy9iopcdp96.us-east-1.rds.amazonaws.com:3306:3306"  # AWS RDS endpoint (dynamically fetched)
+    database: "grafanaoncalldb"  # The RDS database
+    user: "grafana_admin"  # The RDS username
+    password: "GrafanaPassword1!"  # The RDS password (is HashiCorp our secrets manager?)
+
+commonLabels:
+  app: grafana-oncall
