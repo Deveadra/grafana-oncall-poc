@@ -23,6 +23,25 @@ data "aws_subnets" "all_subnets" {
   }
 }
 
+# Fetch values for values.yaml file
+data "aws_db_instance" "grafana_oncall_db" {
+  db_instance_identifier = aws_db_instance.grafana_oncall_db.id
+}
+
+data "template_file" "helm_values" {
+  template = file("${path.module}/../helm/values.yaml.tpl")
+
+  vars = {
+    db_endpoint = aws_db_instance.grafana_oncall_db.endpoint
+    db_name = var.db_name
+    db_username = var.db_username
+    db_password = var.db_password
+    redis_endpoint = aws_elasticache_cluster.grafana_oncall_cache.cache_nodes[0].address
+    redis_password = var.redis_password
+  }
+}
+
+
 # RESOURCES
 
 # AWS EC2 Instance
@@ -143,6 +162,7 @@ resource "aws_db_subnet_group" "grafana_oncall_subnet_group" {
 # AWS Database MySQL
 resource "aws_db_instance" "grafana_oncall_db" {
   allocated_storage      = 10
+  identifier             = var.db_name
   db_name                = var.db_name
   username               = var.db_username
   password               = var.db_password
@@ -187,7 +207,11 @@ resource "aws_security_group" "grafana_oncall_sg" {
   }
 }
 
-
+# Save the generated values.yaml content to file (Is this the right approach?)
+resource "local_file" "rendered_values" {
+  content = data.template_file.helm_values.rendered
+  filename = "${path.module}/../helm/values.yaml"
+}
 
 
 

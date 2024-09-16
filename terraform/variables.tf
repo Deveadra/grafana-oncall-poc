@@ -18,7 +18,7 @@ variable "instance_type" {
 
 variable "db_name" {
   description = "The name of the AWS RDS database"
-  default = "grafana_oncall_db"
+  default = "grafanaoncalldb"
 }
 
 variable "db_username" {
@@ -40,6 +40,11 @@ variable "mq_username" {
 
 variable "mq_password" {
   description = "The password for the RabbitMQ broker"
+  default = "MindTheGap1!"
+}
+
+variable "redis_password" {
+  description = "The password for the Redis cache"
   default = "MindTheGap1!"
 }
 

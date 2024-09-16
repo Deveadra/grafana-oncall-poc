@@ -14,6 +14,11 @@ output "db_endpoint" {
   value = aws_db_instance.grafana_oncall_db.endpoint
 }
 
+output "redis_endpoint" {
+  description = "The endpoint of the Redis cache instance"
+  value = aws_elasticache_cluster.grafana_oncall_cache.cache_nodes[0].address
+}
+
 /*
 output "eks_endpoint" {
   description = "The endpoint of the EKS Kubes instance"
