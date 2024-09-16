@@ -19,7 +19,6 @@ variable "vpc_id" {
   default = "vpc-10230a68"
 }
 
-/*
 variable "db_username" {
   description = "The username for the RDS database"
   type = string
@@ -50,53 +49,6 @@ variable "redis_password" {
   description = "The password for the Redis cache"
   default = "MindTheGap1!"
 }
-
-variable "vpc_id" {
-  description = "The VPC ID for the EKS cluster"
-  default = "vpc-6d777315"
-}
-
-
-variable "eks_subnets" {
-  description = "The subnet IDs for EKS cluster"
-  type = list(string)
-  default = []
-}
-
-variable "redis_password" {
-  description = "The password for the Redis cache"
-  default = "MindTheGap1!"
-}
-
-variable "vpc_id" {
-  description = "The VPC ID for the EKS cluster"
-  default = "vpc-6d777315"
-}
-
-
-variable "eks_subnets" {
-  description = "The subnet IDs for EKS cluster"
-  type = list(string)
-  default = []
-}
-
-variable "redis_password" {
-  description = "The password for the Redis cache"
-  default = "MindTheGap1!"
-}
-
-variable "vpc_id" {
-  description = "The VPC ID for the EKS cluster"
-  default = "vpc-6d777315"
-}
-
-/*
-variable "eks_subnets" {
-  description = "The subnet IDs for EKS cluster"
-  type = list(string)
-  default = []
-}
-*/
 
 /*
 variable "eks_subnets" {

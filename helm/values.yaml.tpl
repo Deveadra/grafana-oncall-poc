@@ -9,6 +9,14 @@ externalRedis:
   port: 6379 # Default
   password: "${redis_password}"
 
+externalMysql:
+  host: "${db_endpoint}"  # Use the dynamically fetched RDS endpoint
+  port: 3306
+  database: "${db_name}"  # The RDS database
+  user: "${db_username}"  # The RDS username
+  password: "${db_password}"  # The RDS password
+
+
 mariadb:
   enabled: false  # N/A - we are using AWS RDS
 
