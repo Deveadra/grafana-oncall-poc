@@ -11,12 +11,11 @@ resource "aws_iam_policy" "secrets_manager_access" {
         Action = [
           "secretsmanager:GetSecretValue"
         ],
-        Resource = "arn:aws:secretsmanager:<region>:<account-id>:secret:grafana_oncall_secrets"
+        Resource = "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:grafana_oncall_secrets"
       }
     ]
   })
 }
-
 
 # Policy for EKS Kubes Worker Nodes
 resource "aws_iam_policy" "custom_eks_worker_policy" {
