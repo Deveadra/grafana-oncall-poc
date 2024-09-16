@@ -111,42 +111,29 @@ resource "aws_eks_cluster" "grafana_oncall_cluster" {
 */
 }
 
-# IAM role for EKS Kubes cluster
-resource "aws_iam_role" "aws_eks_cluster_role" {
-  name = "eks_cluster_role"
+# EKS Node Group for Kubes
+resource "aws_eks_node_group" "grafana_oncall_nodes" {
+  cluster_name    = aws_eks_cluster.grafana_oncall_cluster.name
+  node_group_name = "grafana-oncall-nodes"
+  node_role_arn   = aws_iam_role.eks_worker_role.arn # Use the ARN of the worker role
+  subnet_ids      = data.aws_subnets.all_subnets.ids
 
-  assume_role_policy = jsonencode(
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Action": "sts:AssumeRole",
-      "Principal": {
-        "Service": "eks.amazonaws.com"
-      },
-      "Effect": "Allow",
-      "Sid": ""
-    }
-  ]
-})
-}
-
-
-# Attach required policies to the IAM role
-resource "aws_iam_role_policy_attachment" "eks_cluster_policy" {
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
-  role       = aws_iam_role.aws_eks_cluster_role.name
-}
-
-resource "aws_iam_role_policy_attachment" "eks_service_policy" {
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSServicePolicy"
-  role       = aws_iam_role.aws_eks_cluster_role.name
-
-/*
-  tags = {
-    tag-key = "tag-value"
+  scaling_config {
+    desired_size = 2
+    max_size     = 3
+    min_size     = 1
   }
-*/
+
+  instance_types = ["t3.medium"]
+
+  tags = {
+    Name = "grafana-oncall-node-group"
+  }
+
+  depends_on = [
+    aws_iam_role.eks_worker_role,
+    aws_iam_role.aws_eks_cluster_role
+  ]
 }
 
 # Subnet group for RDS instance
