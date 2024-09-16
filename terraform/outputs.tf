@@ -35,3 +35,14 @@ output "rabbitmq_broker_url" {
   description = "The URL for the RabbitMQ broker"
   value = aws_mq_broker.grafana_oncall_mq.broker_name
 }
+
+output "all_subnets_ids" {
+  description = "The list of all subnet IDs in the VPC"
+  value       = data.aws_subnets.all_subnets.ids
+}
+
+/*
+output "vpc_ids" {
+  value = data.aws_vpc.selected_vpc.id
+}
+*/

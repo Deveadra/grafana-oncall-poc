@@ -10,6 +10,16 @@ data "aws_ami" "ubuntu" {
   }
 }
 
+/*
+# Fetch default VPC ID
+data "aws_vpc" "selected_vpc" {
+  filter {
+    name   = "tag:Name"
+    values = ["default"] # If VPC has no tags, will this work?
+  }
+}
+*/
+
 # Fetch Subnet IDs from AWS dynamically
 data "aws_subnets" "all_subnets" {
   filter {
@@ -41,6 +51,19 @@ data "template_file" "helm_values" {
   }
 }
 
+
+# Fetch AWS Secrets Manager Secrets
+data "aws_secretsmanager_secret_version" "grafana_oncall_secrets" {
+  secret_id = "grafana_oncall_secrets"
+}
+
+locals {
+  db_username    = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["db_username"]
+  db_password    = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["db_password"]
+  mq_username    = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["mq_username"]
+  mq_password    = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["mq_password"]
+  redis_password = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["redis_password"]
+}
 
 # RESOURCES
 
@@ -87,8 +110,8 @@ resource "aws_mq_broker" "grafana_oncall_mq" {
   publicly_accessible = false
 
   user {
-    username = var.mq_username
-    password = var.mq_password
+    username = local.mq_username
+    password = local.mq_password
   }
 }
 
@@ -151,8 +174,8 @@ resource "aws_db_instance" "grafana_oncall_db" {
   allocated_storage      = 10
   identifier             = var.db_name
   db_name                = var.db_name
-  username               = var.db_username
-  password               = var.db_password
+  username               = local.db_username
+  password               = local.db_password
   engine                 = "mysql"
   engine_version         = "8.0"
   instance_class         = "db.t3.micro"
@@ -167,7 +190,7 @@ resource "aws_db_instance" "grafana_oncall_db" {
 resource "aws_security_group" "grafana_oncall_sg" {
   name        = "grafana-oncall-sg"
   description = "Security group for Grafana OnCall resources"
-  vpc_id      = var.vpc_id  # Replace with actual VPC ID??? How can default VPC and Chef for all Bethel branches have the same VPC ID?
+  vpc_id      = var.vpc_id # Replace with actual VPC ID??? How can default VPC and Chef for all Bethel branches have the same VPC ID?
 
   # Allow inbound access to RDS MySQL port 3306 from all IPs (use restrictive CIDR range for production)
   ingress {
