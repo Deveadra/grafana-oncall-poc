@@ -174,7 +174,14 @@ resource "aws_security_group" "grafana_oncall_sg" {
   }
 }
 
+# Configure Kubeconfig to update after EKS cluster creation
+resource "null_resource" "configure_kubeconfig" {
+  provisioner "local-exec" {
+    command = "aws eks --region ${var.aws_region} update-kubeconfig --name ${aws_eks_cluster.grafana_oncall_cluster.name}"
+  }
 
+  depends_on = [aws_eks_cluster.grafana_oncall_cluster]
+}
 
 
 
