@@ -33,6 +33,9 @@ data "aws_subnets" "all_subnets" {
   }
 }
 
+# Fetch the current AWS account ID
+data "aws_caller_identity" "current" {}
+
 # Fetch AWS Secrets Manager Secrets
 data "aws_secretsmanager_secret_version" "grafana_oncall_secrets" {
   secret_id = "grafana_oncall_secrets"
