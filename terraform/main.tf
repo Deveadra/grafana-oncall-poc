@@ -1,4 +1,13 @@
 
+locals {
+  db_username    = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["db_username"]
+  db_password    = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["db_password"]
+  mq_username    = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["mq_username"]
+  mq_password    = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["mq_password"]
+  redis_password = jsondecode(data.aws_secretsmanager_secret_version.grafana_oncall_secrets.secret_string)["redis_password"]
+}
+
+
 # How can I dynamically pull the ami data?
 # Fetch the most recent Ubuntu 20.04 LTS AMI
 data "aws_ami" "ubuntu" {
@@ -20,6 +29,100 @@ data "aws_subnets" "all_subnets" {
   filter {
     name = "availability-zone"
     values = ["us-east-1a", "us-east-1b", "us-east-1c", "us-east-1d", "us-east-1f"]
+  }
+}
+
+# Fetch the current AWS account ID
+data "aws_caller_identity" "current" {}
+
+# Fetch AWS Secrets Manager Secrets
+data "aws_secretsmanager_secret_version" "grafana_oncall_secrets" {
+  secret_id = aws_secretsmanager_secret.grafana_oncall_secrets.id
+  version_stage = "AWSCURRENT"
+}
+
+/*
+# Check if an existing subnet group exists
+data "aws_db_subnet_group" "existing_subnet_group" {
+  name = "grafana-oncall-db-subnet-group"
+}
+*/
+
+# Subnet group for RDS instance
+resource "aws_db_subnet_group" "grafana_oncall_subnet_group" {
+  # count      = length(data.aws_db_subnet_group.existing_subnet_group.id) == 0 ? 1 : 0
+  name       = "grafana-oncall-db-subnet-group"
+  subnet_ids = data.aws_subnets.all_subnets.ids # dynamically fetched
+
+  tags = {
+    Name = "grafana-oncall-db-subnet-group"
+  }
+}
+
+# AWS Database MySQL - RDS
+resource "aws_db_instance" "grafana_oncall_db" {
+  allocated_storage      = 10
+  db_name                = var.db_name
+  username               = local.db_username
+  password               = local.db_password
+  engine                 = "mysql"
+  engine_version         = "8.0"
+  instance_class         = "db.t3.micro"
+  storage_type           = "gp2"
+  publicly_accessible    = false
+  vpc_security_group_ids = length(aws_security_group.grafana_oncall_sg) > 0 ? [aws_security_group.grafana_oncall_sg[0].id] : []
+  db_subnet_group_name   = length(aws_db_subnet_group.grafana_oncall_subnet_group) > 0 ? aws_db_subnet_group.grafana_oncall_subnet_group.name : ""
+  # vpc_security_group_ids = [aws_security_group.grafana_oncall_sg[0].id]
+  # db_subnet_group_name   = aws_db_subnet_group.grafana_oncall_subnet_group[0].name
+  skip_final_snapshot    = true
+
+  depends_on = [
+    aws_db_subnet_group.grafana_oncall_subnet_group
+  ]
+}
+
+# Check if an existing security group exists
+data "aws_security_group" "existing_sg" {
+  filter {
+    name = "group-name"
+    values = ["grafana-oncall-sg"]
+  }
+
+  filter {
+    name = "vpc-id"
+    values = [var.vpc_id]
+  }
+}
+
+# Security Group (basic?) - create if none exist
+resource "aws_security_group" "grafana_oncall_sg" {
+  count       = length(data.aws_security_group.existing_sg.id) == 0 ? 1 : 0
+  name        = "grafana-oncall-sg"
+  description = "Security group for Grafana OnCall resources"
+  vpc_id      = var.vpc_id # Replace with actual VPC ID??? How can default VPC and Chef for all Bethel branches have the same VPC ID?
+
+  # Allow inbound access to RDS MySQL port 3306 from all IPs (use restrictive CIDR range for production)
+  ingress {
+    from_port   = 3306
+    to_port     = 3306
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Allow inbound access to Redis port 6379 from all IPs (use restrictive CIDR range for production)
+  ingress {
+    from_port   = 6379
+    to_port     = 6379
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # Outbound rules
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
   }
 }
 
@@ -46,7 +149,8 @@ resource "aws_elasticache_cluster" "grafana_oncall_cache" {
   # parameter_group_name = "default.redis3.2"
   # engine_version       = "3.2.10"
   port                 = 6379
-  security_group_ids   = [aws_security_group.grafana_oncall_sg.id]
+  security_group_ids = length(aws_security_group.grafana_oncall_sg) > 0 ? [aws_security_group.grafana_oncall_sg[0].id] : []
+  # security_group_ids   = [aws_security_group.grafana_oncall_sg[0].id]
 }
 
 # AWS RabbitMQ
@@ -64,7 +168,8 @@ resource "aws_mq_broker" "grafana_oncall_mq" {
   engine_version     = "3.12.13"
   storage_type       = "ebs"
   host_instance_type = "mq.t3.micro"
-  security_groups    = [aws_security_group.grafana_oncall_sg.id]
+  security_groups = length(aws_security_group.grafana_oncall_sg) > 0 ? [aws_security_group.grafana_oncall_sg[0].id] : []
+  # security_groups    = [aws_security_group.grafana_oncall_sg[0].id]
   publicly_accessible = false
 
   user {
@@ -117,62 +222,7 @@ resource "aws_eks_node_group" "grafana_oncall_nodes" {
   ]
 }
 
-# Subnet group for RDS instance
-resource "aws_db_subnet_group" "grafana_oncall_subnet_group" {
-  name       = "grafana-oncall-db-subnet-group"
-  subnet_ids = data.aws_subnets.all_subnets.ids # dynamically fetched
 
-  tags = {
-    Name = "grafana-oncall-db-subnet-group"
-  }
-}
-
-# AWS Database MySQL
-resource "aws_db_instance" "grafana_oncall_db" {
-  allocated_storage      = 10
-  db_name                = var.db_name
-  username               = var.db_username
-  password               = var.db_password
-  engine                 = "mysql"
-  engine_version         = "8.0"
-  instance_class         = "db.t3.micro"
-  storage_type           = "gp2"
-  publicly_accessible    = false
-  vpc_security_group_ids = [aws_security_group.grafana_oncall_sg.id]
-  db_subnet_group_name   = aws_db_subnet_group.grafana_oncall_subnet_group.name
-  skip_final_snapshot    = true
-}
-
-# Security Group (basic?)
-resource "aws_security_group" "grafana_oncall_sg" {
-  name        = "grafana-oncall-sg"
-  description = "Security group for Grafana OnCall resources"
-  vpc_id      = var.vpc_id  # Replace with actual VPC ID??? How can default VPC and Chef for all Bethel branches have the same VPC ID?
-
-  # Allow inbound access to RDS MySQL port 3306 from all IPs (use restrictive CIDR range for production)
-  ingress {
-    from_port   = 3306
-    to_port     = 3306
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  # Allow inbound access to Redis port 6379 from all IPs (use restrictive CIDR range for production)
-  ingress {
-    from_port   = 6379
-    to_port     = 6379
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  # Outbound rules
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-}
 
 # Configure Kubeconfig to update after EKS cluster creation
 resource "null_resource" "configure_kubeconfig" {

@@ -16,6 +16,11 @@ variable "instance_type" {
   default = "t2.micro"
 }
 
+variable "environment" {
+  description = "The name of the environment"
+  default = "test"
+}
+
 variable "db_name" {
   description = "The name of the AWS RDS database"
   default = "grafana_oncall_db"
