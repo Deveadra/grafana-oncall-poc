@@ -25,6 +25,16 @@ data "aws_ami" "ubuntu" {
   }
 }
 
+/*
+# Fetch default VPC ID
+data "aws_vpc" "selected_vpc" {
+  filter {
+    name   = "tag:Name"
+    values = ["default"] # If VPC has no tags, will this work?
+  }
+}
+*/
+
 # Fetch Subnet IDs from AWS dynamically
 data "aws_subnets" "all_subnets" {
   filter {
@@ -183,8 +193,8 @@ resource "aws_mq_broker" "grafana_oncall_mq" {
   publicly_accessible = false
 
   user {
-    username = var.mq_username
-    password = var.mq_password
+    username = local.mq_username
+    password = local.mq_password
   }
 }
 

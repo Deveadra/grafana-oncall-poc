@@ -31,25 +31,35 @@ variable "db_name" {
   default = "grafana_oncall_db"
 }
 
+variable "vpc_id" {
+  description = "The VPC ID for the EKS cluster"
+  default = "vpc-10230a68"
+}
+
+/*
 variable "db_username" {
   description = "The username for the RDS database"
   type = string
+  sensitive = true
   default = "grafana_admin"
 }
 
 variable "db_password" {
   description = "The password for the RDS database"
   type = string
+  sensitive = true
   default = "GrafanaPassword1!"
 }
 
 variable "mq_username" {
   description = "The username for the RabbitMQ broker"
+  sensitive = true
   default = "ExampleUser"
 }
 
 variable "mq_password" {
   description = "The password for the RabbitMQ broker"
+  sensitive = true
   default = "MindTheGap1!"
 }
 
