@@ -34,5 +34,8 @@ persistence:
     - ReadWriteOnce
   size: 10Gi # What will this requirement need to be?
 
+service:
+  type: LoadBalancer
+
 commonLabels:
   app: grafana-oncall
