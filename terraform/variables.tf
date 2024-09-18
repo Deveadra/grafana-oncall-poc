@@ -21,6 +21,11 @@ variable "environment" {
   default = "test"
 }
 
+variable "storage_class_name" {
+  description = "The name of the storage class"
+  default = "gp2"
+}
+
 variable "db_name" {
   description = "The name of the AWS RDS database"
   default = "grafana_oncall_db"
@@ -50,7 +55,7 @@ variable "mq_password" {
 
 variable "vpc_id" {
   description = "The VPC ID for the EKS cluster"
-  default = "vpc-6d777315"
+  default = "vpc-10230a68"
 }
 
 /*
@@ -61,10 +66,14 @@ variable "eks_subnets" {
 }
 */
 
-/*
+
 variable "eks_subnets" {
   description = "The subnet IDs for EKS cluster"
   type = list(string)
   default = ["subnet-c06ef4ef", "subnet-e07053ab"]
 }
-*/
+
+variable "subnet_count" {
+  description = "The number of subnets to create in the VPC"
+  default     = 2
+}

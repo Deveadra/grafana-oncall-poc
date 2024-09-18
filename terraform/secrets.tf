@@ -11,13 +11,13 @@ resource "aws_secretsmanager_secret" "grafana_oncall_secrets" {
 resource "aws_secretsmanager_secret_version" "grafana_oncall_secrets_version" {
   secret_id     = aws_secretsmanager_secret.grafana_oncall_secrets.id
   secret_string = jsonencode({
-    SECRET_KEY        = random_password.grafana_secret_key.result,
-    MIRAGE_SECRET_KEY = random_password.grafana_mirage_secret_key.result,
-    RABBITMQ_PASSWORD = random_password.grafana_rabbitmq_password.result,
-    MARIADB_PASSWORD  = random_password.grafana_mariadb_password.result,
-    DB_PASSWORD       = random_password.grafana_db_password.result,
-    REDIS_PASSWORD    = random_password.grafana_redis_password.result,
-    SMTP_PASSWORD     = random_password.grafana_smtp_password.result
+    DB_PASSWORD        = random_password.grafana_db_password.result,
+    MARIADB_PASSWORD   = random_password.grafana_mariadb_password.result,
+    MIRAGE_SECRET_KEY  = random_password.grafana_mirage_secret_key.result,
+    RABBITMQ_PASSWORD  = random_password.grafana_rabbitmq_password.result,
+    REDIS_PASSWORD     = random_password.grafana_redis_password.result,
+    SECRET_KEY         = random_password.grafana_secret_key.result,
+    SMTP_PASSWORD      = random_password.grafana_smtp_password.result
   })
 
   depends_on = [
@@ -50,16 +50,22 @@ resource "random_password" "grafana_rabbitmq_password" {
   override_special = "!@#%&*()_-+=<>?"
 }
 
+resource "random_password" "grafana_mariadb_root_password" {
+  length           = 32
+  special          = true
+  override_special = "!#$%^&*()-_=+[]{}:;,.?<>"
+}
+
 resource "random_password" "grafana_mariadb_password" {
   length           = 32
   special          = true
-  override_special = "!@#%&*()_-+=<>?"
+  override_special = "!#$%^&*()-_=+[]{}:;,.?<>"
 }
 
 resource "random_password" "grafana_db_password" {
   length           = 32
   special          = true
-  override_special = "!@#%&*()_-+=<>?"
+  override_special = "!#$%^&*()-_=+[]{}:;,.?<>"
 }
 
 resource "random_password" "grafana_redis_password" {

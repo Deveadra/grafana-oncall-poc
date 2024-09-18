@@ -1,7 +1,7 @@
 
 # Policy for AWS Secrets Manager access
 resource "aws_iam_policy" "secrets_manager_access" {
-  name = "SecretsManagerAccessPolicy-${var.environment}-${formatdate("YYYYMMDD-HHMMSS", timestamp())}"
+  name        = "SecretsManagerAccessPolicy-${var.environment}-${formatdate("YYYYMMDD-HHMM", timestamp())}"
   description = "Policy for accessing secrets from AWS Secrets Manager"
   policy = jsonencode({
     Version = "2012-10-17",
@@ -11,15 +11,16 @@ resource "aws_iam_policy" "secrets_manager_access" {
         Action = [
           "secretsmanager:GetSecretValue"
         ],
-        Resource = "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:grafana_oncall_secrets"
+        Resource = aws_secretsmanager_secret.grafana_oncall_secrets.arn
       }
     ]
   })
 }
 
+
 # Policy for EKS Kubes Worker Nodes
 resource "aws_iam_policy" "custom_eks_worker_policy" {
-  name = "CustomEKSWorkerPolicy-${var.environment}-${formatdate("YYYYMMDD-HHMMSS", timestamp())}"
+  name = "CustomEKSWorkerPolicy-${var.environment}-${formatdate("YYYYMMDD-HHMM", timestamp())}"
   description = "A custom policy with minimal permissions for EKS worker nodes"
 
   policy = jsonencode({
